@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import { api, type Course } from './api/client';
 import { CreateCourseForm } from './components/CreateCourseForm';
 import { CourseCard } from './components/CourseCard';
+import { DueReviewsList } from './components/DueReviewsList';
 
 export function App() {
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reviewsRefreshKey, setReviewsRefreshKey] = useState(0);
 
   useEffect(() => {
     api
@@ -26,13 +28,23 @@ export function App() {
     }
   }
 
+  async function handleUpdateCourse(id: number, title: string) {
+    const updated = await api.updateCourse(id, title);
+    setCourses((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+  }
+
   async function handleDeleteCourse(id: number) {
     try {
       await api.deleteCourse(id);
       setCourses((prev) => prev.filter((c) => c.id !== id));
+      setReviewsRefreshKey((k) => k + 1);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to delete course');
     }
+  }
+
+  function handleStepsChange() {
+    setReviewsRefreshKey((k) => k + 1);
   }
 
   return (
@@ -41,6 +53,8 @@ export function App() {
         <header className="mb-8">
           <h1 className="text-3xl font-bold tracking-tight">LabsTracker</h1>
         </header>
+
+        <DueReviewsList refreshKey={reviewsRefreshKey} />
 
         <CreateCourseForm onCreate={handleCreateCourse} />
 
@@ -61,6 +75,8 @@ export function App() {
                 key={course.id}
                 course={course}
                 onDeleteCourse={handleDeleteCourse}
+                onUpdateCourse={handleUpdateCourse}
+                onStepsChange={handleStepsChange}
               />
             ))}
           </div>
