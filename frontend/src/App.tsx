@@ -1,14 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api, type Course } from './api/client';
 import { CreateCourseForm } from './components/CreateCourseForm';
 import { CourseCard } from './components/CourseCard';
 import { DueReviewsList } from './components/DueReviewsList';
+import { CourseFilter, type CourseFilterValue } from './components/CourseFilter';
 
 export function App() {
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reviewsRefreshKey, setReviewsRefreshKey] = useState(0);
+  const [filter, setFilter] = useState<CourseFilterValue>('all');
+  const [completedMap, setCompletedMap] = useState<Record<number, boolean>>({});
 
   useEffect(() => {
     api
@@ -37,6 +40,11 @@ export function App() {
     try {
       await api.deleteCourse(id);
       setCourses((prev) => prev.filter((c) => c.id !== id));
+      setCompletedMap((prev) => {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
       setReviewsRefreshKey((k) => k + 1);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to delete course');
@@ -46,6 +54,22 @@ export function App() {
   function handleStepsChange() {
     setReviewsRefreshKey((k) => k + 1);
   }
+
+  const handleProgressChange = useCallback(
+    (courseId: number, isCompleted: boolean) => {
+      setCompletedMap((prev) =>
+        prev[courseId] === isCompleted ? prev : { ...prev, [courseId]: isCompleted },
+      );
+    },
+    [],
+  );
+
+  const filteredCourses = courses.filter((course) => {
+    const isCompleted = Boolean(completedMap[course.id]);
+    if (filter === 'completed') return isCompleted;
+    if (filter === 'in_progress') return !isCompleted;
+    return true;
+  });
 
   return (
     <div className="min-h-screen bg-[#F7F6F3] px-6 py-8 text-[#1F1E1B]">
@@ -64,19 +88,26 @@ export function App() {
           </div>
         )}
 
+        {!loading && courses.length > 0 && (
+          <CourseFilter value={filter} onChange={setFilter} />
+        )}
+
         {loading ? (
           <p className="text-[#55524B]">Loading courses...</p>
         ) : courses.length === 0 ? (
           <p className="text-[#55524B]">No courses yet. Create your first one above!</p>
+        ) : filteredCourses.length === 0 ? (
+          <p className="text-[#55524B]">No courses match this filter.</p>
         ) : (
           <div className="space-y-4">
-            {courses.map((course) => (
+            {filteredCourses.map((course) => (
               <CourseCard
                 key={course.id}
                 course={course}
                 onDeleteCourse={handleDeleteCourse}
                 onUpdateCourse={handleUpdateCourse}
                 onStepsChange={handleStepsChange}
+                onProgressChange={handleProgressChange}
               />
             ))}
           </div>

@@ -11,6 +11,7 @@ interface CourseCardProps {
   onDeleteCourse: (id: number) => void;
   onUpdateCourse: (id: number, title: string) => Promise<void>;
   onStepsChange?: () => void;
+  onProgressChange?: (courseId: number, isCompleted: boolean) => void;
 }
 
 export function CourseCard({
@@ -18,6 +19,7 @@ export function CourseCard({
   onDeleteCourse,
   onUpdateCourse,
   onStepsChange,
+  onProgressChange,
 }: CourseCardProps) {
   const [steps, setSteps] = useState<Step[]>([]);
   const [isOpen, setIsOpen] = useState(false);
@@ -41,6 +43,13 @@ export function CourseCard({
   const completedSteps = steps.filter((s) => s.completed_at !== null).length;
   const progress =
     totalSteps === 0 ? 0 : Math.round((completedSteps / totalSteps) * 100);
+  const isCompleted = totalSteps > 0 && completedSteps === totalSteps;
+
+  useEffect(() => {
+    if (!isLoading) {
+      onProgressChange?.(course.id, isCompleted);
+    }
+  }, [course.id, isCompleted, isLoading, onProgressChange]);
 
   async function handleSaveTitle(title: string) {
     try {
