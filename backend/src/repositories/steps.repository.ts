@@ -1,5 +1,5 @@
 import type { Pool } from 'pg';
-import type { StepRow } from '../types.js';
+import type { StepRow, UpdateStepDto } from '../types.js';
 
 export class StepsRepository {
     constructor(private readonly db: Pool) {}
@@ -22,7 +22,7 @@ export class StepsRepository {
         return result.rows[0] ?? null;
     }
 
-    async create(data: {course_id: number; title: string; note?: string; resource_url?: string; position?: number}): Promise<StepRow> {
+    async create(data: {course_id: number; title: string; note?: string | undefined; resource_url?: string | undefined; position?: number | undefined}): Promise<StepRow> {
         const result = await this.db.query<StepRow>(`
             INSERT INTO steps (course_id, title, note, resource_url, position)  
             VALUES ($1, $2, $3, $4, $5) RETURNING id, course_id, title, note, resource_url, completed_at, position, created_at

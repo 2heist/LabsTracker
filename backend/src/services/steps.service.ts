@@ -20,9 +20,9 @@ export class StepsService {
   create(data: {
     course_id: number;
     title: string;
-    note?: string;
-    resource_url?: string;
-    position?: number;
+    note?: string | undefined;
+    resource_url?: string | undefined;
+    position?: number | undefined;
   }): Promise<StepRow> {
     const trimmedTitle = data.title.trim();
     if (!trimmedTitle) {
