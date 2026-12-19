@@ -1,14 +1,7 @@
 import type { StepsRepository } from '../repositories/steps.repository.js';
 import type { ReviewsRepository } from '../repositories/reviews.repositorie.js';
 import type { StepRow, UpdateStepDto } from '../types.js';
-
-const DEFAULT_REVIEW_INTERVALS = [1, 3, 7, 14];
-
-function addDays(baseDate: Date, days: number): string {
-  const date = new Date(baseDate);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10); // 'YYYY-MM-DD'
-}
+import { getReviewDates } from '../utils/spaced-repetition.js';
 
 export class StepsService {
   constructor(
@@ -50,11 +43,9 @@ export class StepsService {
     if (!updatedStep) return null;
 
     if (isCompleted) {
-      const now = new Date();
-      const reviewItems = DEFAULT_REVIEW_INTERVALS.map((interval_days) => ({
+      const reviewItems = getReviewDates(new Date()).map((item) => ({
         step_id: id,
-        interval_days,
-        due_date: addDays(now, interval_days),
+        ...item,
       }));
       await this.reviewsRepo.createMany(reviewItems);
     } else {
